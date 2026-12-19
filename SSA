@@ -1,4 +1,4 @@
--- ADK HUB part 1/6 - run in order
+-- ADK HUB Lite part 1/6
 local G=(getgenv and getgenv()) or _G
 G.ADK_P={}
 G.ADK_P[1]=[==[
@@ -74,7 +74,7 @@ end
 
 ----------------------------------------------------------------- settings (auto-saved)
 local S = {
-	AutoSpecials = false, SpeedPick = "Fastest unlocked", WaveReset = 0, LowFx = false, GearAb = false,
+	AutoSpecials = false, SpeedPick = "Fastest unlocked", WaveReset = 0, LowFx = true, GearAb = false,
 	Queue = false, Order = "WorldBoss,GuildBoss,BossRush,Raid,ElemRush,Arena,Dungeon,Story",
 	Story = "Off", StoryDiff = "Auto", StoryStage = 1, PowerGate = 80, Retry = true, RestAfter = 3, RestMins = 10,
 	Revive = false, ReviveKeep = 0, ReviveMax = 5, Raid = false, RaidBoss = "First unlocked", RaidDiff = "NORMAL",
@@ -230,11 +230,11 @@ end
 
 local LocList = {}
 local function loc(obj, key, prop)
+	prop = prop or "Text"
 ]==]
--- ADK HUB part 2/6 - run in order
+-- ADK HUB Lite part 2/6
 local G=(getgenv and getgenv()) or _G
 G.ADK_P[2]=[==[
-	prop = prop or "Text"
 	LocList[#LocList + 1] = { obj = obj, key = key, prop = prop }
 	obj[prop] = T(key)
 end
@@ -395,7 +395,7 @@ do
 
 	local Banner = inst("Frame", { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true }, Win)
 	local bg = inst("UIGradient", { Rotation = 20, Color = ColorSequence.new(rgb(88, 101, 242), rgb(160, 70, 240)) }, Banner)
-	local NB, bars = 40, {}
+	local NB, bars = 20, {}
 	for i = 1, NB do
 		bars[i] = inst("Frame", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / NB, 0, 1, 0), Size = UDim2.new(1 / NB, -1, 0, 24),
@@ -462,12 +462,12 @@ do
 		end)
 		if ok2 and type(d) == "table" and d.approximate_presence_count and d.approximate_member_count then
 			countTo(nums[1], d.approximate_presence_count)
-]==]
--- ADK HUB part 3/6 - run in order
-local G=(getgenv and getgenv()) or _G
-G.ADK_P[3]=[==[
 			countTo(nums[2], math.max(d.approximate_member_count - d.approximate_presence_count, 0))
 			countTo(nums[3], d.approximate_member_count)
+]==]
+-- ADK HUB Lite part 3/6
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[3]=[==[
 		end
 	end)
 
@@ -642,7 +642,7 @@ local function makeParticles(parent, count)
 	end
 	FxLayers[#FxLayers + 1] = layer
 end
-makeParticles(MainFrame, 26)
+makeParticles(MainFrame, 8)
 onTheme(function()
 	for _, p in ipairs(Particles) do
 		p.f.BackgroundColor3 = p.k == 1 and Accent.c1 or Accent.c2
@@ -694,13 +694,13 @@ conn(UIS.InputChanged, function(i)
 	if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
 		local d = i.Position - dragStart
 		MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-]==]
--- ADK HUB part 4/6 - run in order
-local G=(getgenv and getgenv()) or _G
-G.ADK_P[4]=[==[
 	end
 end)
 conn(UIS.InputEnded, function(i)
+]==]
+-- ADK HUB Lite part 4/6
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[4]=[==[
 	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 		dragging = false
 	end
@@ -745,7 +745,7 @@ inst("TextLabel", {
 local Panel = inst("Frame", { Position = UDim2.new(0, 184, 0, 0), Size = UDim2.new(1, -184, 1, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ClipsDescendants = true }, Body)
 corner(Panel, 14)
 inst("UIStroke", { Thickness = 1, Color = C.stroke }, Panel)
-makeParticles(Panel, 12)
+makeParticles(Panel, 4)
 
 local PageTitle = inst("TextLabel", {
 	Position = UDim2.new(0, 16, 0, 8), Size = UDim2.new(1, -210, 0, 28), BackgroundTransparency = 1, Text = "", TextColor3 = C.text,
@@ -926,14 +926,14 @@ local function addToggle(pg, label, key, sys)
 	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
 	local function render(animate)
 		local on = S[key] == true
-]==]
--- ADK HUB part 5/6 - run in order
-local G=(getgenv and getgenv()) or _G
-G.ADK_P[5]=[==[
 		tg.Color = on and accSeq() or ColorSequence.new(C.off, C.off)
 		local pos = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		if animate then
 			tw(knob, 0.22, { Position = pos }, Enum.EasingStyle.Back)
+]==]
+-- ADK HUB Lite part 5/6
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[5]=[==[
 		else
 			knob.Position = pos
 		end
@@ -1158,15 +1158,15 @@ addToggle(Combat, "World Boss", "WB")
 addToggle(Combat, "Guild Boss", "GBoss")
 addToggle(Combat, "Secret Fight", "SecretFight")
 addToggle(Combat, "Secret Power Check", "SecretPower")
-]==]
--- ADK HUB part 6/6 - run in order
-local G=(getgenv and getgenv()) or _G
-G.ADK_P[6]=[==[
 addSection(Combat, "Modes")
 addToggle(Combat, "Raid", "Raid")
 addChoice(Combat, "Raid Difficulty", "RaidDiff", { "NORMAL", "HARD", "NIGHTMARE" })
 addToggle(Combat, "Boss Rush", "Rush")
 addToggle(Combat, "Elemental Rush", "Elem")
+]==]
+-- ADK HUB Lite part 6/6
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[6]=[==[
 addToggle(Combat, "Arena", "Arena")
 addSlider(Combat, "Arena Max Rank", "ArenaMax", 1, 500, 1)
 addToggle(Combat, "Dungeon", "Dungeon")
@@ -1341,6 +1341,7 @@ end)
 
 ----------------------------------------------------------------- live loops
 local frames, last, fps = 0, os.clock(), 60
+local acc = 0
 conn(RunS.RenderStepped, function(dt)
 	frames += 1
 	local now = os.clock()
@@ -1348,6 +1349,12 @@ conn(RunS.RenderStepped, function(dt)
 		fps = frames
 		frames, last = 0, now
 	end
+	acc += dt
+	if acc < 0.05 or S.LowFx then
+		return
+	end
+	dt = acc
+	acc = 0
 	for _, p in ipairs(Particles) do
 		p.y -= p.sp * dt
 		if p.y < -0.05 then
