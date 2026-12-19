@@ -1,1 +1,1395 @@
+-- ADK HUB part 1/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P={}
+G.ADK_P[1]=[==[
+-- ADK HUB | Anime Pixel Legends | UI REMAKE v4 "Neon Obsidian"
+-- واجهة جديدة بالكامل: ألوان جديدة، أزرار جديدة، سلايدرز، ثيمات، إشعارات، حركات
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
 
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TS = game:GetService("TweenService")
+local Http = game:GetService("HttpService")
+local RunS = game:GetService("RunService")
+local StatsSvc = game:GetService("Stats")
+
+while not Players.LocalPlayer do
+	task.wait()
+end
+local LP = Players.LocalPlayer
+local DISCORD_INVITE = "https://discord.gg/GsaPNrRKd6"
+
+local okHui, HUI = pcall(function()
+	return gethui and gethui()
+end)
+if not (okHui and HUI) then
+	HUI = game:GetService("CoreGui")
+end
+
+local G = (getgenv and getgenv()) or _G
+if G.HAPL and G.HAPL.Unload then
+	pcall(G.HAPL.Unload)
+end
+local H = { conns = {}, insts = {}, alive = true, paused = false }
+G.HAPL = H
+
+local function conn(sig, f)
+	local c = sig:Connect(function(...)
+		pcall(f, ...)
+	end)
+	H.conns[#H.conns + 1] = c
+	return c
+end
+local function inst(cls, p, parent)
+	local i = Instance.new(cls)
+	for k, v in pairs(p or {}) do
+		i[k] = v
+	end
+	if parent then
+		i.Parent = parent
+	end
+	return i
+end
+local function loop(dt, f)
+	task.spawn(function()
+		while H.alive do
+			if not H.paused then
+				pcall(f)
+			end
+			task.wait(dt)
+		end
+	end)
+end
+function H.Unload()
+	H.alive = false
+	for _, c in ipairs(H.conns) do
+		pcall(c.Disconnect, c)
+	end
+	for _, i in ipairs(H.insts) do
+		pcall(i.Destroy, i)
+	end
+end
+
+----------------------------------------------------------------- settings (auto-saved)
+local S = {
+	AutoSpecials = false, SpeedPick = "Fastest unlocked", WaveReset = 0, LowFx = false, GearAb = false,
+	Queue = false, Order = "WorldBoss,GuildBoss,BossRush,Raid,ElemRush,Arena,Dungeon,Story",
+	Story = "Off", StoryDiff = "Auto", StoryStage = 1, PowerGate = 80, Retry = true, RestAfter = 3, RestMins = 10,
+	Revive = false, ReviveKeep = 0, ReviveMax = 5, Raid = false, RaidBoss = "First unlocked", RaidDiff = "NORMAL",
+	Rush = false, RushPick = "First", RushBank = 0, Elem = false, ElemBoss = "Any", WB = false, GBoss = false,
+	SecretFight = false, SecretPower = true, Arena = false, ArenaMax = 110, Dungeon = false, DungeonDiff = 1,
+	Summon = false, Banner = "Standard", Tier = "Normal", Batch = 10, GemReserve = 5000, SummonMax = 0,
+	StopMythic = true, Want = "", FreeSummon = false, SkipAnim = false, GemCap = 0, BestTeam = false,
+	TeamMode = "Meta (2 front, healer, damage)", SwapLevel = 0, AutoLevel = false, LevelWho = "Team",
+	TargetLevel = 0, LevelOrder = "Lowest first", Awaken = false, Dupes = false, Medals = false, Bond = false,
+	Skill = false, SkillPath = "Branch 1 first", ScrollKeep = 0, EquipGear = false, UpgradeGear = false,
+	UpgradeMin = 1, Reforge = false, ReforgeTier = 3, Salvage = false, SalvageMax = 1, OreKeep = 0, Crests = false,
+	CrestRarity = 3, CrestKeep = 0, Hatch = false, EggKeep = 0, HatchBatch = 1, Beast = false, EquipPet = false,
+	Fuse = false, SellPets = false, KeepPets = 2, KeepShiny = true, Cook = false, Meal = "", MealKeep = 1, Eat = false,
+	GuildDaily = false, Donate = 0, GuildClaims = false, GuildShop = false, GuildShopItems = "ekey,scroll,ore,crest,egg",
+	TokenKeep = 0, JoinGuild = false, GuildId = "", Tavern = false, TavernMax = 24, ProtectTeam = true, Claims = false,
+	LootBags = false, Codes = "", ArenaShop = false, ArenaShopItems = "gems,scroll,crest,egg,mtoken", Gifts = false,
+	Tutorial = false, Panel = true, Notify = true, AntiAFK = true, ReloadTP = true, No3D = false, Theme = "Cyber",
+	Lang = "en",
+}
+local CFG = "AnimePixelLegendsHub.json"
+pcall(function()
+	if isfile and readfile and isfile(CFG) then
+		local t = Http:JSONDecode(readfile(CFG))
+		for k, v in pairs(t) do
+			if S[k] ~= nil and type(v) == type(S[k]) then
+				S[k] = v
+			end
+		end
+	end
+end)
+H.S = S
+local function save()
+	pcall(function()
+		if writefile then
+			writefile(CFG, Http:JSONEncode(S))
+		end
+	end)
+end
+
+----------------------------------------------------------------- 3D saver
+local function set3d(on)
+	pcall(RunS.Set3dRenderingEnabled, RunS, on)
+	local black = HUI:FindFirstChild("ADKBlack")
+	if on then
+		if black then
+			pcall(black.Destroy, black)
+		end
+		return
+	end
+	if black then
+		return
+	end
+	pcall(function()
+		local sg = inst("ScreenGui", { Name = "ADKBlack", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = -1 }, HUI)
+		inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, sg)
+		H.insts[#H.insts + 1] = sg
+	end)
+end
+if S.No3D then
+	set3d(false)
+end
+
+----------------------------------------------------------------- translations
+local TR = {
+	en = {
+		tabHome = "Home", tabCombat = "Combat", tabSummon = "Summon", tabTeam = "Team", tabGear = "Gear & Pets",
+		tabMisc = "Misc", tabSettings = "Settings", catAuto = "AUTOMATION", catSystem = "SYSTEM",
+		search = "🔍 Search...", welcome = "Welcome back", statFPS = "FPS", statPing = "PING", statUptime = "UPTIME",
+		statActive = "ACTIVE", quickTitle = "QUICK TOGGLES", discordTitle = "ADK Community",
+		discordSub = "Updates, giveaways and support", joinBtn = "Join Discord", copied = "✅ Copied!",
+		langTitle = "LANGUAGE", themeTitle = "THEME", behaviorTitle = "BEHAVIOR", hubTitle = "HUB",
+		unload = "Unload Hub", keysHint = "RightShift: hide / show   •   F6: pause",
+		rights = "All rights reserved © ADK HUB", on = "ON", off = "OFF", paused = "Paused", running = "Running",
+	},
+	ar = {
+		tabHome = "الرئيسية", tabCombat = "القتال", tabSummon = "الاستدعاء", tabTeam = "الفريق",
+		tabGear = "العتاد والحيوانات", tabMisc = "متفرقات", tabSettings = "الإعدادات", catAuto = "الأتمتة",
+		catSystem = "النظام", search = "🔍 بحث...", welcome = "أهلاً بعودتك", statFPS = "الإطارات", statPing = "البنق",
+		statUptime = "المدة", statActive = "المفعّل", quickTitle = "تحكم سريع", discordTitle = "مجتمع ADK",
+		discordSub = "تحديثات وهدايا ودعم", joinBtn = "ادخل الديسكورد", copied = "✅ تم النسخ!", langTitle = "اللغة",
+		themeTitle = "الثيم", behaviorTitle = "السلوك", hubTitle = "الهَب", unload = "إغلاق الهَب",
+		keysHint = "RightShift: إخفاء / إظهار   •   F6: إيقاف مؤقت", rights = "جميع الحقوق محفوظة © ADK HUB",
+		on = "مفعل", off = "معطل", paused = "متوقف مؤقتاً", running = "يعمل",
+	},
+	ru = {
+		tabHome = "Главная", tabCombat = "Бой", tabSummon = "Призыв", tabTeam = "Команда", tabGear = "Снаряжение",
+		tabMisc = "Разное", tabSettings = "Настройки", catAuto = "АВТОМАТИЗАЦИЯ", catSystem = "СИСТЕМА",
+		search = "🔍 Поиск...", welcome = "С возвращением", statFPS = "FPS", statPing = "ПИНГ", statUptime = "ВРЕМЯ",
+		statActive = "АКТИВНО", quickTitle = "БЫСТРЫЕ ФУНКЦИИ", discordTitle = "Сообщество ADK",
+		discordSub = "Новости, раздачи и поддержка", joinBtn = "Войти в Discord", copied = "✅ Скопировано!",
+		langTitle = "ЯЗЫК", themeTitle = "ТЕМА", behaviorTitle = "ПОВЕДЕНИЕ", hubTitle = "ХАБ", unload = "Выгрузить хаб",
+		keysHint = "RightShift: скрыть / показать   •   F6: пауза", rights = "Все права защищены © ADK HUB",
+		on = "ВКЛ", off = "ВЫКЛ", paused = "Пауза", running = "Работает",
+	},
+	vi = {
+		tabHome = "Trang chủ", tabCombat = "Chiến đấu", tabSummon = "Triệu hồi", tabTeam = "Đội hình",
+		tabGear = "Trang bị & Pet", tabMisc = "Khác", tabSettings = "Cài đặt", catAuto = "TỰ ĐỘNG", catSystem = "HỆ THỐNG",
+		search = "🔍 Tìm kiếm...", welcome = "Chào mừng trở lại", statFPS = "FPS", statPing = "PING",
+		statUptime = "THỜI GIAN", statActive = "ĐANG BẬT", quickTitle = "BẬT NHANH", discordTitle = "Cộng đồng ADK",
+		discordSub = "Cập nhật, quà tặng và hỗ trợ", joinBtn = "Vào Discord", copied = "✅ Đã sao chép!",
+		langTitle = "NGÔN NGỮ", themeTitle = "GIAO DIỆN", behaviorTitle = "HÀNH VI", hubTitle = "HUB", unload = "Gỡ Hub",
+		keysHint = "RightShift: ẩn / hiện   •   F6: tạm dừng", rights = "Bản quyền thuộc về © ADK HUB",
+		on = "BẬT", off = "TẮT", paused = "Tạm dừng", running = "Đang chạy",
+	},
+}
+local LANGS = { { "en", "English" }, { "ar", "العربية" }, { "ru", "Русский" }, { "vi", "Tiếng Việt" } }
+local CurrentLang = TR[S.Lang] and S.Lang or "en"
+local function T(k)
+	return (TR[CurrentLang] and TR[CurrentLang][k]) or TR.en[k] or k
+end
+
+----------------------------------------------------------------- style
+local rgb, WHITE = Color3.fromRGB, Color3.new(1, 1, 1)
+local C = {
+	bg = rgb(9, 11, 18),
+	panel = rgb(14, 17, 27),
+	card = rgb(20, 24, 38),
+	card2 = rgb(29, 34, 54),
+	stroke = rgb(40, 46, 72),
+	text = rgb(240, 243, 255),
+	sub = rgb(135, 145, 178),
+	off = rgb(48, 54, 82),
+	good = rgb(52, 224, 150),
+	bad = rgb(255, 82, 108),
+}
+local function kp(t, c)
+	return ColorSequenceKeypoint.new(t, c)
+end
+local THEMES = {
+	Cyber = { rgb(0, 229, 255), rgb(176, 64, 255) },
+	Inferno = { rgb(255, 115, 40), rgb(255, 40, 90) },
+	Toxic = { rgb(150, 255, 60), rgb(0, 210, 140) },
+	Royal = { rgb(90, 120, 255), rgb(190, 90, 255) },
+	Sakura = { rgb(255, 120, 190), rgb(255, 190, 120) },
+	Gold = { rgb(255, 205, 60), rgb(255, 130, 40) },
+}
+local THEME_ORDER = { "Cyber", "Inferno", "Toxic", "Royal", "Sakura", "Gold" }
+local Accent = { c1 = THEMES.Cyber[1], c2 = THEMES.Cyber[2] }
+if THEMES[S.Theme] then
+	Accent.c1, Accent.c2 = THEMES[S.Theme][1], THEMES[S.Theme][2]
+end
+local ThemeCbs = {}
+local function onTheme(fn)
+	ThemeCbs[#ThemeCbs + 1] = fn
+	pcall(fn)
+end
+local function accSeq()
+	return ColorSequence.new(Accent.c1, Accent.c2)
+end
+local function darker(c, f)
+	return Color3.new(c.R * f, c.G * f, c.B * f)
+end
+
+local LocList = {}
+local function loc(obj, key, prop)
+]==]
+-- ADK HUB part 2/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[2]=[==[
+	prop = prop or "Text"
+	LocList[#LocList + 1] = { obj = obj, key = key, prop = prop }
+	obj[prop] = T(key)
+end
+local function RefreshLoc()
+	for _, e in ipairs(LocList) do
+		if e.obj.Parent then
+			e.obj[e.prop] = T(e.key)
+		end
+	end
+end
+
+local function tw(o, t, props, style, dir)
+	local x = TS:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+	x:Play()
+	return x
+end
+local function corner(o, r)
+	return inst("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o)
+end
+local function fmtNum(n)
+	local s = tostring(math.floor(tonumber(n) or 0))
+	local r = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (r:gsub("^,", ""))
+end
+
+local SH_FROM, SH_TO = UDim2.new(-0.5, 0, -0.7, 0), UDim2.new(1.3, 0, -0.7, 0)
+local function addShine(parent, z)
+	local s = inst("Frame", {
+		Name = "Shine", Size = UDim2.new(0.25, 0, 2.4, 0), Position = SH_FROM, Rotation = 20,
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z or 3,
+	}, parent)
+	inst("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, s)
+	return s
+end
+local function playShine(s)
+	if s and s.Parent then
+		s.Position = SH_FROM
+		tw(s, 0.65, { Position = SH_TO }, Enum.EasingStyle.Sine)
+	end
+end
+
+--[[ PremiumButton v2: زر زجاجي بتدرج + توهج + لمعة + ريبل + ضغطة
+o: Name Size Position LayoutOrder Text TextSize TextColor Radius C1 C2 Themed(bool) Callback ]]
+local function PremiumButton(parent, o)
+	local radius = o.Radius or 10
+	local holder = inst("Frame", {
+		Name = o.Name or "PBtn", Size = o.Size or UDim2.fromOffset(100, 32), Position = o.Position or UDim2.new(),
+		BackgroundTransparency = 1, LayoutOrder = o.LayoutOrder or 0,
+	}, parent)
+	local glow = inst("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.58), Size = UDim2.new(1, -8, 1, -8),
+		BackgroundColor3 = o.C1 or Accent.c1, BackgroundTransparency = 0.78, BorderSizePixel = 0, ZIndex = 1,
+	}, holder)
+	corner(glow, radius + 2)
+	local btn = inst("TextButton", {
+		Name = "Btn", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -6, 1, -6), BackgroundColor3 = WHITE, AutoButtonColor = false, Text = "",
+		ClipsDescendants = true, ZIndex = 2,
+	}, holder)
+	corner(btn, radius)
+	local grad = inst("UIGradient", { Rotation = 0, Color = ColorSequence.new(o.C1 or Accent.c1, o.C2 or Accent.c2) }, btn)
+	local stroke = inst("UIStroke", { Thickness = 1.4, Color = WHITE, Transparency = 0.55, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, btn)
+	local gloss = inst("Frame", {
+		Size = UDim2.new(1, -8, 0.46, -2), Position = UDim2.new(0, 4, 0, 2), BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.84, BorderSizePixel = 0, ZIndex = 2,
+	}, btn)
+	corner(gloss, radius)
+	local shine = addShine(btn, 3)
+	local label = inst("TextLabel", {
+		Size = UDim2.new(1, -8, 1, 0), Position = UDim2.new(0, 4, 0, 0), BackgroundTransparency = 1, Text = o.Text or "",
+		TextColor3 = o.TextColor or WHITE, TextStrokeTransparency = 0.82, TextStrokeColor3 = Color3.new(0, 0, 0),
+		Font = Enum.Font.GothamBlack, TextSize = o.TextSize or 13, TextWrapped = true, ZIndex = 4,
+	}, btn)
+	local sc = inst("UIScale", { Scale = 1 }, btn)
+	local hover = false
+	btn.MouseEnter:Connect(function()
+		hover = true
+		tw(sc, 0.18, { Scale = 1.05 }, Enum.EasingStyle.Back)
+		tw(stroke, 0.18, { Transparency = 0 })
+		tw(glow, 0.18, { BackgroundTransparency = 0.55 })
+		playShine(shine)
+	end)
+	btn.MouseLeave:Connect(function()
+		hover = false
+		tw(sc, 0.18, { Scale = 1 })
+		tw(stroke, 0.18, { Transparency = 0.55 })
+		tw(glow, 0.18, { BackgroundTransparency = 0.78 })
+	end)
+	btn.MouseButton1Down:Connect(function()
+		tw(sc, 0.08, { Scale = 0.93 })
+	end)
+	btn.MouseButton1Up:Connect(function()
+		tw(sc, 0.15, { Scale = hover and 1.05 or 1 }, Enum.EasingStyle.Back)
+	end)
+	btn.Activated:Connect(function()
+		local d = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 1.7
+		local r = inst("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0),
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 3,
+		}, btn)
+		inst("UICorner", { CornerRadius = UDim.new(1, 0) }, r)
+		tw(r, 0.45, { Size = UDim2.fromOffset(d, d), BackgroundTransparency = 1 })
+		task.delay(0.5, function()
+			pcall(r.Destroy, r)
+		end)
+		playShine(shine)
+		if o.Callback then
+			pcall(o.Callback)
+		end
+	end)
+	local obj = { Holder = holder, Button = btn, Label = label }
+	function obj.Set(text)
+		label.Text = text
+	end
+	function obj.Colors(c1, c2, tc)
+		grad.Color = ColorSequence.new(c1, c2)
+		glow.BackgroundColor3 = c1
+		if tc then
+			label.TextColor3 = tc
+		end
+	end
+	if o.Themed then
+		onTheme(function()
+			obj.Colors(Accent.c1, Accent.c2)
+		end)
+	end
+	return obj
+end
+
+----------------------------------------------------------------- Discord gate
+local GateDone = false
+do
+	local code = DISCORD_INVITE:match("discord%.gg/([%w%-_]+)") or ""
+	local reqFn = (syn and syn.request) or (http and http.request) or http_request or request
+	local BLURPLE = rgb(88, 101, 242)
+	local Gate = inst("ScreenGui", { Name = "ADKGate", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 200 }, HUI)
+	H.insts[#H.insts + 1] = Gate
+	local Dim = inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Active = true }, Gate)
+	tw(Dim, 0.4, { BackgroundTransparency = 0.4 })
+	local Win = inst("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0),
+		BackgroundColor3 = rgb(11, 13, 22), BorderSizePixel = 0, ClipsDescendants = true,
+	}, Dim)
+	corner(Win, 18)
+	local ws = inst("UIScale", {}, Win)
+	do
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		ws.Scale = math.clamp(math.min(vp.X * 0.9 / 500, vp.Y * 0.85 / 300), 0.45, 1.15)
+	end
+	local st = inst("UIStroke", { Thickness = 2.5, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, Win)
+	local stg = inst("UIGradient", { Color = ColorSequence.new({ kp(0, Accent.c1), kp(0.5, Accent.c2), kp(1, Accent.c1) }) }, st)
+	tw(Win, 0.5, { Size = UDim2.fromOffset(500, 300) }, Enum.EasingStyle.Back)
+
+	local Banner = inst("Frame", { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true }, Win)
+	local bg = inst("UIGradient", { Rotation = 20, Color = ColorSequence.new(rgb(88, 101, 242), rgb(160, 70, 240)) }, Banner)
+	local NB, bars = 40, {}
+	for i = 1, NB do
+		bars[i] = inst("Frame", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / NB, 0, 1, 0), Size = UDim2.new(1 / NB, -1, 0, 24),
+			BackgroundColor3 = rgb(40, 36, 110), BackgroundTransparency = 0.15, BorderSizePixel = 0,
+		}, Banner)
+	end
+	inst("TextLabel", {
+		Position = UDim2.new(0, 20, 0, 12), Size = UDim2.new(1, -40, 0, 32), BackgroundTransparency = 1, Text = "Join our Discord",
+		TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 24,
+	}, Banner)
+	inst("TextLabel", {
+		Position = UDim2.new(0, 20, 0, 44), Size = UDim2.new(1, -40, 0, 18), BackgroundTransparency = 1,
+		Text = "Updates, giveaways and support for ADK HUB", TextColor3 = rgb(225, 228, 255),
+		TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 13,
+	}, Banner)
+
+	local Stat = inst("Frame", { Position = UDim2.new(0, 16, 0, 106), Size = UDim2.new(1, -32, 0, 64), BackgroundColor3 = C.card, BorderSizePixel = 0 }, Win)
+	corner(Stat, 12)
+	inst("UIStroke", { Thickness = 1.2, Color = C.stroke }, Stat)
+	local nums = {}
+	local cols = { { "Online", C.good }, { "Offline", C.sub }, { "Members", BLURPLE } }
+	for i, c in ipairs(cols) do
+		local f = inst("Frame", { Position = UDim2.new((i - 1) / 3, 0, 0, 0), Size = UDim2.new(1 / 3, 0, 1, 0), BackgroundTransparency = 1 }, Stat)
+		local dot = inst("Frame", { Position = UDim2.new(0, 16, 0, 15), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = c[2], BorderSizePixel = 0 }, f)
+		inst("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+		nums[i] = inst("TextLabel", {
+			Position = UDim2.new(0, 34, 0, 6), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = "0",
+			TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 21,
+		}, f)
+		inst("TextLabel", {
+			Position = UDim2.new(0, 16, 0, 36), Size = UDim2.new(1, -20, 0, 18), BackgroundTransparency = 1, Text = c[1],
+			TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 12,
+		}, f)
+	end
+	local function countTo(lbl, target)
+		task.spawn(function()
+			local from = tonumber((lbl.Text:gsub(",", ""))) or 0
+			for i = 1, 24 do
+				if not lbl.Parent then
+					return
+				end
+				lbl.Text = tostring(math.floor(from + (target - from) * (i / 24)))
+				task.wait(0.02)
+			end
+			lbl.Text = tostring(target)
+		end)
+	end
+	task.delay(0.5, function()
+		countTo(nums[1], 10)
+		countTo(nums[2], 7)
+		countTo(nums[3], 17)
+	end)
+	task.spawn(function()
+		if not reqFn or code == "" then
+			return
+		end
+		task.wait(1)
+		local ok, res = pcall(reqFn, { Url = "https://discord.com/api/v9/invites/" .. code .. "?with_counts=true", Method = "GET" })
+		if not ok or type(res) ~= "table" or not res.Body then
+			return
+		end
+		local ok2, d = pcall(function()
+			return Http:JSONDecode(res.Body)
+		end)
+		if ok2 and type(d) == "table" and d.approximate_presence_count and d.approximate_member_count then
+			countTo(nums[1], d.approximate_presence_count)
+]==]
+-- ADK HUB part 3/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[3]=[==[
+			countTo(nums[2], math.max(d.approximate_member_count - d.approximate_presence_count, 0))
+			countTo(nums[3], d.approximate_member_count)
+		end
+	end)
+
+	local gc
+	local function closeGate()
+		if GateDone then
+			return
+		end
+		GateDone = true
+		tw(Dim, 0.3, { BackgroundTransparency = 1 })
+		local c = tw(Win, 0.3, { Size = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		c.Completed:Connect(function()
+			if gc then
+				gc:Disconnect()
+			end
+			pcall(Gate.Destroy, Gate)
+		end)
+	end
+	local JoinBtn
+	JoinBtn = PremiumButton(Win, {
+		Name = "Join", Position = UDim2.new(0, 12, 0, 192), Size = UDim2.new(0.5, -18, 0, 60), Text = "Okay, I'll Join!",
+		TextSize = 16, Radius = 14, C1 = rgb(110, 122, 255), C2 = rgb(150, 80, 240),
+		Callback = function()
+			if typeof(setclipboard) == "function" then
+				pcall(setclipboard, DISCORD_INVITE)
+			elseif typeof(toclipboard) == "function" then
+				pcall(toclipboard, DISCORD_INVITE)
+			end
+			JoinBtn.Set("✅ Link copied!")
+			JoinBtn.Colors(rgb(60, 220, 140), rgb(20, 150, 110))
+			task.delay(1.2, closeGate)
+		end,
+	})
+	PremiumButton(Win, {
+		Name = "Skip", Position = UDim2.new(0.5, 6, 0, 192), Size = UDim2.new(0.5, -18, 0, 60), Text = "NO, LET ME IN",
+		TextSize = 15, TextColor = rgb(255, 110, 125), Radius = 14, C1 = rgb(48, 26, 36), C2 = rgb(32, 18, 28), Callback = closeGate,
+	})
+	inst("TextLabel", {
+		Position = UDim2.new(0, 0, 1, -28), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+		Text = "Pick one to start the script", TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 12,
+	}, Win)
+	gc = RunS.RenderStepped:Connect(function()
+		local t = os.clock()
+		for i, b in ipairs(bars) do
+			b.Size = UDim2.new(1 / NB, -1, 0, 20 + (math.sin(t * 1.6 + i * 0.3) * 0.5 + 0.5) * 24)
+		end
+		stg.Rotation = (t * 80) % 360
+		bg.Rotation = 20 + math.sin(t * 0.6) * 20
+	end)
+	H.conns[#H.conns + 1] = gc
+	while not GateDone and H.alive do
+		task.wait(0.1)
+	end
+end
+
+----------------------------------------------------------------- toasts
+local ToastGui = inst("ScreenGui", { Name = "ADKToasts", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 150 }, HUI)
+H.insts[#H.insts + 1] = ToastGui
+local ToastHolder = inst("Frame", {
+	AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.fromOffset(270, 500), BackgroundTransparency = 1,
+}, ToastGui)
+inst("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, ToastHolder)
+local toastN = 0
+local function toast(text, good)
+	if not S.Notify or not H.alive then
+		return
+	end
+	toastN += 1
+	local slot = inst("Frame", { Size = UDim2.fromOffset(270, 42), BackgroundTransparency = 1, ClipsDescendants = true, LayoutOrder = toastN }, ToastHolder)
+	local card = inst("Frame", { Position = UDim2.new(1, 20, 0, 0), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = C.card, BorderSizePixel = 0 }, slot)
+	corner(card, 10)
+	inst("UIStroke", { Thickness = 1.2, Color = good == false and C.stroke or Accent.c1 }, card)
+	local bar = inst("Frame", { Position = UDim2.new(0, 6, 0.5, -11), Size = UDim2.fromOffset(4, 22), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, card)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+	inst("UIGradient", { Rotation = 90, Color = good == false and ColorSequence.new(C.sub, C.off) or accSeq() }, bar)
+	inst("TextLabel", {
+		Position = UDim2.new(0, 18, 0, 0), Size = UDim2.new(1, -26, 1, 0), BackgroundTransparency = 1, Text = text,
+		TextColor3 = C.text, Font = Enum.Font.GothamMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, card)
+	tw(card, 0.4, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back)
+	task.delay(2.3, function()
+		if card.Parent then
+			tw(card, 0.3, { Position = UDim2.new(1, 20, 0, 0) })
+		end
+		task.wait(0.35)
+		pcall(slot.Destroy, slot)
+	end)
+end
+
+----------------------------------------------------------------- flags
+local Sync, FeatureKeys, FxLayers, Particles = {}, {}, {}, {}
+local activeTile
+local function activeCount()
+	local n = 0
+	for k in pairs(FeatureKeys) do
+		if S[k] == true then
+			n += 1
+		end
+	end
+	return n
+end
+local SideFx = {
+	No3D = function(v)
+		set3d(not v)
+	end,
+	LowFx = function(v)
+		for _, l in ipairs(FxLayers) do
+			l.Visible = not v
+		end
+	end,
+}
+local function onSync(key, fn)
+	Sync[key] = Sync[key] or {}
+	table.insert(Sync[key], fn)
+end
+local function setFlag(key, val)
+	S[key] = val
+	save()
+	if SideFx[key] then
+		pcall(SideFx[key], val)
+	end
+	for _, f in ipairs(Sync[key] or {}) do
+		pcall(f, true)
+	end
+	if activeTile then
+		activeTile.Text = tostring(activeCount())
+	end
+end
+
+----------------------------------------------------------------- window
+local ScreenGui = inst("ScreenGui", { Name = "ADKHubGUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 100 }, HUI)
+pcall(function()
+	ScreenGui.ScreenInsets = Enum.ScreenInsets.None
+end)
+H.insts[#H.insts + 1] = ScreenGui
+
+local WIN_W, WIN_H, HDR = 720, 420, 54
+local MainFrame = inst("Frame", {
+	Name = "MainFrame", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(0, 0),
+	BackgroundColor3 = WHITE, BorderSizePixel = 0, ClipsDescendants = true,
+}, ScreenGui)
+corner(MainFrame, 18)
+inst("UIGradient", { Rotation = 35, Color = ColorSequence.new({ kp(0, rgb(8, 10, 18)), kp(0.55, rgb(16, 13, 34)), kp(1, rgb(7, 18, 30)) }) }, MainFrame)
+local UIScale = inst("UIScale", {}, MainFrame)
+local function UpdateScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	if vp.X <= 0 or vp.Y <= 0 then
+		vp = Vector2.new(1280, 720)
+	end
+	UIScale.Scale = math.clamp(math.min(vp.X * 0.92 / WIN_W, vp.Y * 0.88 / WIN_H), 0.5, 1.15)
+end
+UpdateScale()
+if workspace.CurrentCamera then
+	conn(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), UpdateScale)
+end
+local BorderStroke = inst("UIStroke", { Thickness = 2.5, Color = WHITE, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, MainFrame)
+local BorderGrad = inst("UIGradient", {}, BorderStroke)
+onTheme(function()
+	BorderGrad.Color = ColorSequence.new({ kp(0, Accent.c1), kp(0.5, Accent.c2), kp(1, Accent.c1) })
+end)
+tw(MainFrame, 0.55, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, Enum.EasingStyle.Back)
+
+local function makeParticles(parent, count)
+	local layer = inst("Frame", { Name = "FX", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 1, Visible = not S.LowFx }, parent)
+	for _ = 1, count do
+		local sz = math.random(2, 5)
+		local f = inst("Frame", { Size = UDim2.fromOffset(sz, sz), BackgroundColor3 = WHITE, BackgroundTransparency = 0.55 + math.random() * 0.35, BorderSizePixel = 0, ZIndex = 1 }, layer)
+		inst("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+		Particles[#Particles + 1] = { f = f, k = math.random(1, 2), x = math.random(), y = math.random(), sp = 0.015 + math.random() * 0.04, ph = math.random() * 6.28 }
+	end
+	FxLayers[#FxLayers + 1] = layer
+end
+makeParticles(MainFrame, 26)
+onTheme(function()
+	for _, p in ipairs(Particles) do
+		p.f.BackgroundColor3 = p.k == 1 and Accent.c1 or Accent.c2
+	end
+end)
+
+----------------------------------------------------------------- header
+local Header = inst("Frame", { Size = UDim2.new(1, 0, 0, HDR), BackgroundTransparency = 1, Active = true, ZIndex = 5 }, MainFrame)
+local Logo = inst("Frame", { Position = UDim2.new(0, 14, 0, 10), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, Header)
+corner(Logo, 11)
+local LogoGrad = inst("UIGradient", { Rotation = 45 }, Logo)
+onTheme(function()
+	LogoGrad.Color = accSeq()
+end)
+inst("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "A", TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 22 }, Logo)
+local TitleLabel = inst("TextLabel", {
+	Position = UDim2.new(0, 60, 0, 7), Size = UDim2.fromOffset(130, 24), BackgroundTransparency = 1, Text = "ADK HUB",
+	TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 21,
+}, Header)
+local TitleGrad = inst("UIGradient", {}, TitleLabel)
+onTheme(function()
+	TitleGrad.Color = ColorSequence.new({ kp(0, Accent.c1), kp(0.5, WHITE), kp(1, Accent.c2) })
+end)
+inst("TextLabel", {
+	Position = UDim2.new(0, 60, 0, 31), Size = UDim2.fromOffset(170, 14), BackgroundTransparency = 1, Text = "Anime Pixel Legends",
+	TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamMedium, TextSize = 10,
+}, Header)
+local TopPill = inst("Frame", { Position = UDim2.new(0.5, -130, 0, 15), Size = UDim2.fromOffset(260, 24), BackgroundColor3 = C.card, BackgroundTransparency = 0.1, BorderSizePixel = 0 }, Header)
+inst("UICorner", { CornerRadius = UDim.new(1, 0) }, TopPill)
+inst("UIStroke", { Thickness = 1, Color = C.stroke }, TopPill)
+local PillText = inst("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextColor3 = C.text, TextSize = 11, Font = Enum.Font.GothamBold, Text = "" }, TopPill)
+
+local CloseBtn = PremiumButton(Header, {
+	Name = "Close", Position = UDim2.new(1, -48, 0, 9), Size = UDim2.fromOffset(38, 38), Text = "✕", TextSize = 14, Radius = 11,
+	C1 = rgb(255, 90, 110), C2 = rgb(200, 40, 80),
+})
+local MinBtn = PremiumButton(Header, {
+	Name = "Min", Position = UDim2.new(1, -90, 0, 9), Size = UDim2.fromOffset(38, 38), Text = "—", TextSize = 15,
+	TextColor = rgb(40, 30, 8), Radius = 11, C1 = rgb(255, 220, 100), C2 = rgb(240, 160, 40),
+})
+
+local dragging, dragStart, startPos = false, nil, nil
+Header.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		dragging, dragStart, startPos = true, i.Position, MainFrame.Position
+	end
+end)
+conn(UIS.InputChanged, function(i)
+	if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		local d = i.Position - dragStart
+		MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+]==]
+-- ADK HUB part 4/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[4]=[==[
+	end
+end)
+conn(UIS.InputEnded, function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+----------------------------------------------------------------- body
+local Body = inst("Frame", { Position = UDim2.new(0, 10, 0, HDR + 2), Size = UDim2.new(1, -20, 1, -(HDR + 12)), BackgroundTransparency = 1 }, MainFrame)
+local Sidebar = inst("Frame", { Size = UDim2.new(0, 176, 1, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0 }, Body)
+corner(Sidebar, 14)
+inst("UIStroke", { Thickness = 1, Color = C.stroke }, Sidebar)
+local TabScroll = inst("ScrollingFrame", {
+	Size = UDim2.new(1, 0, 1, -64), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
+}, Sidebar)
+inst("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, TabScroll)
+inst("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 6) }, TabScroll)
+
+local Footer = inst("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.new(1, -16, 0, 48), BackgroundColor3 = C.card, BorderSizePixel = 0 }, Sidebar)
+corner(Footer, 12)
+inst("UIStroke", { Thickness = 1, Color = C.stroke }, Footer)
+local FootAvatar = inst("ImageLabel", { Position = UDim2.new(0, 8, 0.5, -17), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = C.card2, BorderSizePixel = 0, Image = "" }, Footer)
+inst("UICorner", { CornerRadius = UDim.new(1, 0) }, FootAvatar)
+local FootRing = inst("UIStroke", { Thickness = 2, Color = Accent.c1 }, FootAvatar)
+onTheme(function()
+	FootRing.Color = Accent.c1
+end)
+task.spawn(function()
+	local ok, img = pcall(Players.GetUserThumbnailAsync, Players, LP.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+	if ok then
+		FootAvatar.Image = img
+	end
+end)
+inst("TextLabel", {
+	Position = UDim2.new(0, 50, 0, 7), Size = UDim2.new(1, -56, 0, 18), BackgroundTransparency = 1, Text = LP.DisplayName, TextColor3 = C.text,
+	Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+}, Footer)
+inst("TextLabel", {
+	Position = UDim2.new(0, 50, 0, 25), Size = UDim2.new(1, -56, 0, 14), BackgroundTransparency = 1, Text = "@" .. LP.Name, TextColor3 = C.sub,
+	Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+}, Footer)
+
+local Panel = inst("Frame", { Position = UDim2.new(0, 184, 0, 0), Size = UDim2.new(1, -184, 1, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ClipsDescendants = true }, Body)
+corner(Panel, 14)
+inst("UIStroke", { Thickness = 1, Color = C.stroke }, Panel)
+makeParticles(Panel, 12)
+
+local PageTitle = inst("TextLabel", {
+	Position = UDim2.new(0, 16, 0, 8), Size = UDim2.new(1, -210, 0, 28), BackgroundTransparency = 1, Text = "", TextColor3 = C.text,
+	Font = Enum.Font.GothamBlack, TextSize = 21, TextXAlignment = Enum.TextXAlignment.Left,
+}, Panel)
+local TitleBar = inst("Frame", { Position = UDim2.new(0, 16, 0, 38), Size = UDim2.fromOffset(40, 3), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, Panel)
+inst("UICorner", { CornerRadius = UDim.new(1, 0) }, TitleBar)
+local TBG = inst("UIGradient", {}, TitleBar)
+onTheme(function()
+	TBG.Color = accSeq()
+end)
+local SearchBox = inst("TextBox", {
+	Position = UDim2.new(1, -182, 0, 10), Size = UDim2.fromOffset(168, 28), BackgroundColor3 = C.card, Text = "", PlaceholderColor3 = C.sub,
+	TextColor3 = C.text, ClearTextOnFocus = false, Font = Enum.Font.GothamMedium, TextSize = 12, ClipsDescendants = true,
+}, Panel)
+inst("UICorner", { CornerRadius = UDim.new(1, 0) }, SearchBox)
+local SearchStroke = inst("UIStroke", { Thickness = 1.5, Color = C.stroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, SearchBox)
+loc(SearchBox, "search", "PlaceholderText")
+SearchBox.Focused:Connect(function()
+	tw(SearchStroke, 0.2, { Color = Accent.c1, Thickness = 2.2 })
+end)
+SearchBox.FocusLost:Connect(function()
+	tw(SearchStroke, 0.2, { Color = C.stroke, Thickness = 1.5 })
+end)
+local PageHolder = inst("Frame", { Position = UDim2.new(0, 0, 0, 52), Size = UDim2.new(1, 0, 1, -52), BackgroundTransparency = 1 }, Panel)
+
+----------------------------------------------------------------- pages
+local Pages, ActiveTab, TabBtns = {}, "Home", {}
+
+local function newPage(key, tkey, filterable)
+	local sf = inst("ScrollingFrame", {
+		Name = key, Position = UDim2.new(0, 10, 0, 0), Size = UDim2.new(1, -20, 1, -8), BackgroundTransparency = 1, BorderSizePixel = 0,
+		ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Visible = false,
+	}, PageHolder)
+	inst("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, sf)
+	inst("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 12) }, sf)
+	onTheme(function()
+		sf.ScrollBarImageColor3 = Accent.c1
+	end)
+	local pg = { key = key, tkey = tkey, scroll = sf, order = 0, rows = {}, secs = {}, filter = filterable }
+	Pages[key] = pg
+	return pg
+end
+
+local function applyFilter()
+	local pg = Pages[ActiveTab]
+	if not pg or not pg.filter then
+		return
+	end
+	local q = SearchBox.Text:lower()
+	for _, r in ipairs(pg.rows) do
+		r.frame.Visible = (q == "") or (r.text:find(q, 1, true) ~= nil)
+	end
+	for _, s in ipairs(pg.secs) do
+		s.Visible = (q == "")
+	end
+end
+conn(SearchBox:GetPropertyChangedSignal("Text"), applyFilter)
+
+local function showTab(key)
+	ActiveTab = key
+	for k, pg in pairs(Pages) do
+		pg.scroll.Visible = (k == key)
+	end
+	for k, b in pairs(TabBtns) do
+		local on = (k == key)
+		tw(b.bg, 0.2, { BackgroundTransparency = on and 0 or 1 })
+		tw(b.lbl, 0.2, { TextColor3 = on and WHITE or C.sub })
+		tw(b.bar, 0.2, { Size = UDim2.fromOffset(on and 4 or 0, 18) })
+	end
+	local pg = Pages[key]
+	if pg then
+		loc(PageTitle, pg.tkey)
+	end
+	SearchBox.Visible = pg and pg.filter or false
+	applyFilter()
+end
+
+local tabOrder = 0
+local function addCategory(tkey)
+	tabOrder += 1
+	local l = inst("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = tabOrder,
+	}, TabScroll)
+	inst("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 6) }, l)
+	loc(l, tkey)
+end
+local function addTab(key, icon, tkey)
+	tabOrder += 1
+	local b = inst("TextButton", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, AutoButtonColor = false, Text = "", LayoutOrder = tabOrder }, TabScroll)
+	local bg = inst("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0 }, b)
+	corner(bg, 10)
+	local g = inst("UIGradient", { Rotation = 0 }, bg)
+	onTheme(function()
+		g.Color = ColorSequence.new(darker(Accent.c1, 0.75), darker(Accent.c2, 0.6))
+	end)
+	local bar = inst("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(0, 18), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, b)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+	local bg2 = inst("UIGradient", { Rotation = 90 }, bar)
+	onTheme(function()
+		bg2.Color = accSeq()
+	end)
+	inst("TextLabel", { Position = UDim2.new(0, 12, 0, 0), Size = UDim2.fromOffset(22, 34), BackgroundTransparency = 1, Text = icon, TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = WHITE }, b)
+	local lbl = inst("TextLabel", {
+		Position = UDim2.new(0, 38, 0, 0), Size = UDim2.new(1, -44, 1, 0), BackgroundTransparency = 1, TextColor3 = C.sub,
+		Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, b)
+	loc(lbl, tkey)
+	b.MouseEnter:Connect(function()
+		if ActiveTab ~= key then
+			tw(lbl, 0.15, { TextColor3 = C.text })
+		end
+	end)
+	b.MouseLeave:Connect(function()
+		if ActiveTab ~= key then
+			tw(lbl, 0.15, { TextColor3 = C.sub })
+		end
+	end)
+	b.Activated:Connect(function()
+		showTab(key)
+	end)
+	TabBtns[key] = { bg = bg, lbl = lbl, bar = bar }
+end
+
+----------------------------------------------------------------- components
+local function addSection(pg, text, tkey)
+	pg.order += 1
+	local f = inst("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, LayoutOrder = pg.order }, pg.scroll)
+	local bar = inst("Frame", { Position = UDim2.new(0, 2, 0.5, -7), Size = UDim2.fromOffset(3, 14), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, f)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, bar)
+	local g = inst("UIGradient", { Rotation = 90 }, bar)
+	onTheme(function()
+		g.Color = accSeq()
+	end)
+	local l = inst("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(1, -14, 1, 0), BackgroundTransparency = 1, Text = string.upper(text or ""),
+		TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+	}, f)
+	if tkey then
+		loc(l, tkey)
+	end
+	inst("Frame", { Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.stroke, BackgroundTransparency = 0.5, BorderSizePixel = 0 }, f)
+	pg.secs[#pg.secs + 1] = f
+end
+
+local function rowBase(pg, label, h)
+	pg.order += 1
+	local row = inst("TextButton", { Name = "Row", Size = UDim2.new(1, 0, 0, h or 40), BackgroundColor3 = C.card, AutoButtonColor = false, Text = "", LayoutOrder = pg.order }, pg.scroll)
+	corner(row, 10)
+	local st = inst("UIStroke", { Thickness = 1, Color = C.stroke, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
+	local lbl = inst("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(1, -190, h and 0 or 1, h and 40 or 0), BackgroundTransparency = 1, Text = label,
+		TextColor3 = C.text, Font = Enum.Font.GothamMedium, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, row)
+	row.MouseEnter:Connect(function()
+		tw(row, 0.15, { BackgroundColor3 = C.card2 })
+		tw(st, 0.15, { Color = Accent.c1 })
+	end)
+	row.MouseLeave:Connect(function()
+		tw(row, 0.15, { BackgroundColor3 = C.card })
+		tw(st, 0.15, { Color = C.stroke })
+	end)
+	pg.rows[#pg.rows + 1] = { frame = row, text = label:lower() }
+	return row, lbl
+end
+
+local function addToggle(pg, label, key, sys)
+	local row, lbl = rowBase(pg, label)
+	if not sys then
+		FeatureKeys[key] = true
+	end
+	local track = inst("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(46, 24), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, row)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
+	local tg = inst("UIGradient", {}, track)
+	local ts = inst("UIStroke", { Thickness = 1.2, Color = C.stroke, Transparency = 0.2 }, track)
+	local knob = inst("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, track)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
+	local function render(animate)
+		local on = S[key] == true
+]==]
+-- ADK HUB part 5/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[5]=[==[
+		tg.Color = on and accSeq() or ColorSequence.new(C.off, C.off)
+		local pos = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		if animate then
+			tw(knob, 0.22, { Position = pos }, Enum.EasingStyle.Back)
+		else
+			knob.Position = pos
+		end
+		tw(ts, 0.2, { Color = on and Accent.c1 or C.stroke })
+		tw(lbl, 0.2, { TextColor3 = on and C.text or C.sub })
+	end
+	onSync(key, render)
+	onTheme(function()
+		render(false)
+	end)
+	row.Activated:Connect(function()
+		setFlag(key, not S[key])
+		toast(label .. ": " .. (S[key] and T("on") or T("off")), S[key])
+	end)
+end
+
+local function addChoice(pg, label, key, opts)
+	local row = rowBase(pg, label)
+	local pill = inst("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(176, 26), BackgroundColor3 = C.card2, AutoButtonColor = false, Text = "" }, row)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, pill)
+	local ps = inst("UIStroke", { Thickness = 1.5, Color = Accent.c1, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
+	onTheme(function()
+		ps.Color = Accent.c1
+	end)
+	local txt = inst("TextLabel", {
+		Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(1, -32, 1, 0), BackgroundTransparency = 1, Text = tostring(S[key]), TextColor3 = C.text,
+		Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, pill)
+	inst("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.fromOffset(14, 26), BackgroundTransparency = 1, Text = "›", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = 16 }, pill)
+	local function step(dir)
+		local idx = 1
+		for i, o in ipairs(opts) do
+			if o == S[key] then
+				idx = i
+			end
+		end
+		idx = (idx - 1 + dir) % #opts + 1
+		S[key] = opts[idx]
+		save()
+		txt.Text = opts[idx]
+		pill.BackgroundColor3 = Accent.c1
+		tw(pill, 0.35, { BackgroundColor3 = C.card2 })
+		toast(label .. ": " .. opts[idx], true)
+	end
+	pill.Activated:Connect(function()
+		step(1)
+	end)
+	pill.MouseButton2Click:Connect(function()
+		step(-1)
+	end)
+	row.Activated:Connect(function()
+		step(1)
+	end)
+end
+
+local function addSlider(pg, label, key, mn, mx, stp)
+	stp = stp or 1
+	local row = rowBase(pg, label, 50)
+	local val = inst("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.fromOffset(100, 28), BackgroundTransparency = 1,
+		Text = fmtNum(S[key]), TextColor3 = Accent.c1, Font = Enum.Font.GothamBlack, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right,
+	}, row)
+	onTheme(function()
+		val.TextColor3 = Accent.c1
+	end)
+	local track = inst("Frame", { Position = UDim2.new(0, 14, 0, 34), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = C.off, BorderSizePixel = 0 }, row)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, track)
+	local fill = inst("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, track)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
+	local fg = inst("UIGradient", {}, fill)
+	onTheme(function()
+		fg.Color = accSeq()
+	end)
+	local knob = inst("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, track)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, knob)
+	inst("UIStroke", { Thickness = 2, Color = Accent.c1 }, knob)
+	local function render()
+		local rel = math.clamp((S[key] - mn) / math.max(mx - mn, 1), 0, 1)
+		fill.Size = UDim2.fromScale(rel, 1)
+		knob.Position = UDim2.fromScale(rel, 0.5)
+		val.Text = fmtNum(S[key])
+	end
+	render()
+	local hit = inst("TextButton", { Position = UDim2.new(0, 14, 0, 26), Size = UDim2.new(1, -28, 0, 22), BackgroundTransparency = 1, Text = "" }, row)
+	local drag = false
+	local function upd(x)
+		local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+		S[key] = mn + math.floor((mx - mn) * rel / stp + 0.5) * stp
+		render()
+	end
+	hit.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = true
+			upd(i.Position.X)
+		end
+	end)
+	conn(UIS.InputChanged, function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			upd(i.Position.X)
+		end
+	end)
+	conn(UIS.InputEnded, function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch) then
+			drag = false
+			save()
+		end
+	end)
+end
+
+local function addButton(pg, tkey, text, c1, c2, fn)
+	pg.order += 1
+	local b = PremiumButton(pg.scroll, {
+		Name = "ActionBtn", Size = UDim2.new(1, 0, 0, 46), LayoutOrder = pg.order, Text = text or "", TextSize = 14, Radius = 12,
+		C1 = c1, C2 = c2, Themed = c1 == nil, Callback = fn,
+	})
+	if tkey then
+		loc(b.Label, tkey)
+	end
+	return b
+end
+
+----------------------------------------------------------------- tabs
+addCategory("catAuto")
+addTab("Home", "🏠", "tabHome")
+addTab("Combat", "⚔️", "tabCombat")
+addTab("Summon", "✨", "tabSummon")
+addTab("Team", "🛡️", "tabTeam")
+addTab("Gear", "🎒", "tabGear")
+addTab("Misc", "🧩", "tabMisc")
+addCategory("catSystem")
+addTab("Settings", "⚙️", "tabSettings")
+
+local Home = newPage("Home", "tabHome", false)
+local Combat = newPage("Combat", "tabCombat", true)
+local Summon = newPage("Summon", "tabSummon", true)
+local Team = newPage("Team", "tabTeam", true)
+local Gear = newPage("Gear", "tabGear", true)
+local Misc = newPage("Misc", "tabMisc", true)
+local Settings = newPage("Settings", "tabSettings", false)
+
+----------------------------------------------------------------- Home
+local Hero = inst("Frame", { Size = UDim2.new(1, 0, 0, 86), BackgroundColor3 = WHITE, BorderSizePixel = 0, LayoutOrder = 1, ClipsDescendants = true }, Home.scroll)
+corner(Hero, 14)
+local HeroG = inst("UIGradient", { Rotation = 20 }, Hero)
+onTheme(function()
+	HeroG.Color = ColorSequence.new(darker(Accent.c1, 0.55), darker(Accent.c2, 0.45))
+end)
+inst("UIStroke", { Thickness = 1.5, Color = C.stroke }, Hero)
+local HeroShine = addShine(Hero, 2)
+task.spawn(function()
+	while H.alive do
+		playShine(HeroShine)
+		task.wait(4)
+	end
+end)
+local WelcomeSub = inst("TextLabel", { Position = UDim2.new(0, 18, 0, 12), Size = UDim2.new(1, -36, 0, 16), BackgroundTransparency = 1, TextColor3 = rgb(215, 222, 245), Font = Enum.Font.GothamMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, Hero)
+loc(WelcomeSub, "welcome")
+inst("TextLabel", { Position = UDim2.new(0, 18, 0, 30), Size = UDim2.new(1, -36, 0, 30), BackgroundTransparency = 1, Text = LP.DisplayName, TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 26, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, Hero)
+local RunState = inst("TextLabel", { Position = UDim2.new(0, 18, 0, 62), Size = UDim2.new(1, -36, 0, 16), BackgroundTransparency = 1, TextColor3 = C.good, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }, Hero)
+
+local Tiles = inst("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundTransparency = 1, LayoutOrder = 2 }, Home.scroll)
+inst("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, Tiles)
+local function tile(tkey, order)
+	local f = inst("Frame", { Size = UDim2.new(0.25, -5, 1, 0), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = order }, Tiles)
+	corner(f, 12)
+	inst("UIStroke", { Thickness = 1, Color = C.stroke }, f)
+	local v = inst("TextLabel", { Position = UDim2.new(0, 0, 0, 8), Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, Text = "0", TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 21 }, f)
+	local g = inst("UIGradient", {}, v)
+	onTheme(function()
+		g.Color = accSeq()
+	end)
+	local l = inst("TextLabel", { Position = UDim2.new(0, 0, 0, 38), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = 10 }, f)
+	loc(l, tkey)
+	return v
+end
+local fpsTile, pingTile, upTile = tile("statFPS", 1), tile("statPing", 2), tile("statUptime", 3)
+activeTile = tile("statActive", 4)
+activeTile.Text = tostring(activeCount())
+
+local Dc = inst("Frame", { Size = UDim2.new(1, 0, 0, 62), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = 3 }, Home.scroll)
+corner(Dc, 12)
+inst("UIStroke", { Thickness = 1.2, Color = rgb(88, 101, 242) }, Dc)
+local dt = inst("TextLabel", { Position = UDim2.new(0, 16, 0, 10), Size = UDim2.new(1, -190, 0, 20), BackgroundTransparency = 1, TextColor3 = WHITE, Font = Enum.Font.GothamBlack, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left }, Dc)
+loc(dt, "discordTitle")
+local ds = inst("TextLabel", { Position = UDim2.new(0, 16, 0, 32), Size = UDim2.new(1, -190, 0, 18), BackgroundTransparency = 1, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, Dc)
+loc(ds, "discordSub")
+local JoinB
+JoinB = PremiumButton(Dc, {
+	Position = UDim2.new(1, -168, 0.5, -24), Size = UDim2.fromOffset(158, 48), Text = "", TextSize = 13, Radius = 12,
+	C1 = rgb(110, 122, 255), C2 = rgb(150, 80, 240),
+	Callback = function()
+		if typeof(setclipboard) == "function" then
+			pcall(setclipboard, DISCORD_INVITE)
+		end
+		JoinB.Set(T("copied"))
+		task.delay(1.4, function()
+			JoinB.Set(T("joinBtn"))
+		end)
+	end,
+})
+loc(JoinB.Label, "joinBtn")
+
+local HomeSecOrder = 3
+Home.order = HomeSecOrder
+addSection(Home, "", "quickTitle")
+addToggle(Home, "Auto Specials", "AutoSpecials")
+addToggle(Home, "Auto Summon", "Summon")
+addToggle(Home, "Best Team", "BestTeam")
+addToggle(Home, "Auto Queue", "Queue")
+
+----------------------------------------------------------------- Combat
+addSection(Combat, "Core")
+addToggle(Combat, "Auto Specials", "AutoSpecials")
+addToggle(Combat, "Activity Queue", "Queue")
+addToggle(Combat, "Retry on Fail", "Retry")
+addToggle(Combat, "Auto Revive", "Revive")
+addToggle(Combat, "Gear Ability", "GearAb")
+addChoice(Combat, "Speed", "SpeedPick", { "Fastest unlocked", "1x", "2x", "3x" })
+addSlider(Combat, "Power Gate %", "PowerGate", 0, 200, 5)
+addSection(Combat, "Bosses")
+addToggle(Combat, "World Boss", "WB")
+addToggle(Combat, "Guild Boss", "GBoss")
+addToggle(Combat, "Secret Fight", "SecretFight")
+addToggle(Combat, "Secret Power Check", "SecretPower")
+]==]
+-- ADK HUB part 6/6 - run in order
+local G=(getgenv and getgenv()) or _G
+G.ADK_P[6]=[==[
+addSection(Combat, "Modes")
+addToggle(Combat, "Raid", "Raid")
+addChoice(Combat, "Raid Difficulty", "RaidDiff", { "NORMAL", "HARD", "NIGHTMARE" })
+addToggle(Combat, "Boss Rush", "Rush")
+addToggle(Combat, "Elemental Rush", "Elem")
+addToggle(Combat, "Arena", "Arena")
+addSlider(Combat, "Arena Max Rank", "ArenaMax", 1, 500, 1)
+addToggle(Combat, "Dungeon", "Dungeon")
+addSlider(Combat, "Dungeon Difficulty", "DungeonDiff", 1, 10, 1)
+addChoice(Combat, "Story", "Story", { "Off", "Auto", "Normal", "Hard" })
+addSlider(Combat, "Story Stage", "StoryStage", 1, 200, 1)
+
+----------------------------------------------------------------- Summon
+addSection(Summon, "Summon")
+addToggle(Summon, "Auto Summon", "Summon")
+addChoice(Summon, "Banner", "Banner", { "Standard", "Limited", "Event" })
+addChoice(Summon, "Tier", "Tier", { "Normal", "Premium", "Mythic" })
+addSlider(Summon, "Batch Size", "Batch", 1, 10, 1)
+addSlider(Summon, "Gem Reserve", "GemReserve", 0, 100000, 500)
+addToggle(Summon, "Stop on Mythic", "StopMythic")
+addToggle(Summon, "Free Summon", "FreeSummon")
+addToggle(Summon, "Skip Animation", "SkipAnim")
+
+----------------------------------------------------------------- Team
+addSection(Team, "Team")
+addToggle(Team, "Best Team", "BestTeam")
+addChoice(Team, "Team Mode", "TeamMode", { "Meta (2 front, healer, damage)", "Highest power", "Manual" })
+addToggle(Team, "Protect Team", "ProtectTeam")
+addSection(Team, "Leveling")
+addToggle(Team, "Auto Level", "AutoLevel")
+addChoice(Team, "Level Who", "LevelWho", { "Team", "All" })
+addChoice(Team, "Level Order", "LevelOrder", { "Lowest first", "Highest first" })
+addSlider(Team, "Target Level", "TargetLevel", 0, 200, 1)
+addSection(Team, "Progression")
+addToggle(Team, "Awaken", "Awaken")
+addToggle(Team, "Use Dupes", "Dupes")
+addToggle(Team, "Medals", "Medals")
+addToggle(Team, "Bond", "Bond")
+addToggle(Team, "Skill Tree", "Skill")
+addChoice(Team, "Skill Path", "SkillPath", { "Branch 1 first", "Branch 2 first", "Balanced" })
+
+----------------------------------------------------------------- Gear & Pets
+addSection(Gear, "Gear")
+addToggle(Gear, "Equip Best Gear", "EquipGear")
+addToggle(Gear, "Upgrade Gear", "UpgradeGear")
+addSlider(Gear, "Upgrade Min Rarity", "UpgradeMin", 1, 6, 1)
+addToggle(Gear, "Reforge", "Reforge")
+addToggle(Gear, "Salvage", "Salvage")
+addToggle(Gear, "Crests", "Crests")
+addSection(Gear, "Pets")
+addToggle(Gear, "Hatch Eggs", "Hatch")
+addSlider(Gear, "Hatch Batch", "HatchBatch", 1, 10, 1)
+addToggle(Gear, "Beast", "Beast")
+addToggle(Gear, "Equip Best Pet", "EquipPet")
+addToggle(Gear, "Fuse Pets", "Fuse")
+addToggle(Gear, "Sell Pets", "SellPets")
+addToggle(Gear, "Keep Shiny", "KeepShiny")
+addSection(Gear, "Food")
+addToggle(Gear, "Cook", "Cook")
+addToggle(Gear, "Eat", "Eat")
+
+----------------------------------------------------------------- Misc
+addSection(Misc, "Guild")
+addToggle(Misc, "Guild Daily", "GuildDaily")
+addToggle(Misc, "Guild Claims", "GuildClaims")
+addToggle(Misc, "Guild Shop", "GuildShop")
+addToggle(Misc, "Join Guild", "JoinGuild")
+addSection(Misc, "World")
+addToggle(Misc, "Tavern", "Tavern")
+addToggle(Misc, "Claim Rewards", "Claims")
+addToggle(Misc, "Loot Bags", "LootBags")
+addToggle(Misc, "Arena Shop", "ArenaShop")
+addToggle(Misc, "Gifts", "Gifts")
+addToggle(Misc, "Tutorial", "Tutorial")
+
+----------------------------------------------------------------- Settings
+addSection(Settings, "", "langTitle")
+for _, l in ipairs(LANGS) do
+	local code, name = l[1], l[2]
+	local row, lbl = rowBase(Settings, name)
+	local dot = inst("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = C.off, BorderSizePixel = 0 }, row)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+	local function r()
+		dot.BackgroundColor3 = (CurrentLang == code) and Accent.c1 or C.off
+	end
+	onTheme(r)
+	row.Activated:Connect(function()
+		CurrentLang = code
+		S.Lang = code
+		save()
+		RefreshLoc()
+		for _, b in pairs(Pages) do
+			b.scroll.Visible = (b.key == ActiveTab)
+		end
+		for _, fn in ipairs(ThemeCbs) do
+			pcall(fn)
+		end
+	end)
+end
+
+addSection(Settings, "", "themeTitle")
+Settings.order += 1
+local ThemeRow = inst("Frame", { Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = C.card, BorderSizePixel = 0, LayoutOrder = Settings.order }, Settings.scroll)
+corner(ThemeRow, 10)
+inst("UIStroke", { Thickness = 1, Color = C.stroke }, ThemeRow)
+inst("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Center }, ThemeRow)
+local swatches = {}
+for _, name in ipairs(THEME_ORDER) do
+	local sw = inst("TextButton", { Size = UDim2.fromOffset(34, 34), BackgroundColor3 = WHITE, AutoButtonColor = false, Text = "" }, ThemeRow)
+	inst("UICorner", { CornerRadius = UDim.new(1, 0) }, sw)
+	inst("UIGradient", { Rotation = 45, Color = ColorSequence.new(THEMES[name][1], THEMES[name][2]) }, sw)
+	local ring = inst("UIStroke", { Thickness = 2.5, Color = WHITE, Transparency = 1 }, sw)
+	local sc = inst("UIScale", {}, sw)
+	swatches[name] = ring
+	sw.MouseEnter:Connect(function()
+		tw(sc, 0.15, { Scale = 1.15 }, Enum.EasingStyle.Back)
+	end)
+	sw.MouseLeave:Connect(function()
+		tw(sc, 0.15, { Scale = 1 })
+	end)
+	sw.Activated:Connect(function()
+		local th = THEMES[name]
+		Accent.c1, Accent.c2 = th[1], th[2]
+		S.Theme = name
+		save()
+		for _, fn in ipairs(ThemeCbs) do
+			pcall(fn)
+		end
+		toast("Theme: " .. name, true)
+	end)
+end
+onTheme(function()
+	for n, r in pairs(swatches) do
+		r.Transparency = (n == S.Theme) and 0 or 1
+	end
+end)
+
+addSection(Settings, "", "behaviorTitle")
+addToggle(Settings, "Anti-AFK", "AntiAFK", true)
+addToggle(Settings, "3D Off (battery saver)", "No3D", true)
+addToggle(Settings, "Low FX", "LowFx", true)
+addToggle(Settings, "Notifications", "Notify", true)
+addToggle(Settings, "Reload on Teleport", "ReloadTP", true)
+
+addSection(Settings, "", "hubTitle")
+addButton(Settings, "unload", "", rgb(255, 90, 110), rgb(190, 40, 80), function()
+	H.Unload()
+end)
+Settings.order += 1
+local Hint = inst("TextLabel", { Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 11, LayoutOrder = Settings.order }, Settings.scroll)
+loc(Hint, "keysHint")
+
+----------------------------------------------------------------- window controls
+local minimized = false
+MinBtn.Button.Activated:Connect(function()
+	minimized = not minimized
+	Body.Visible = not minimized
+	tw(MainFrame, 0.3, { Size = UDim2.fromOffset(WIN_W, minimized and HDR or WIN_H) }, Enum.EasingStyle.Back)
+end)
+CloseBtn.Button.Activated:Connect(function()
+	local c = tw(MainFrame, 0.3, { Size = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	c.Completed:Connect(function()
+		H.Unload()
+	end)
+end)
+conn(UIS.InputBegan, function(i, gp)
+	if gp then
+		return
+	end
+	if i.KeyCode == Enum.KeyCode.RightShift then
+		MainFrame.Visible = not MainFrame.Visible
+	elseif i.KeyCode == Enum.KeyCode.F6 then
+		H.paused = not H.paused
+		toast(H.paused and T("paused") or T("running"), not H.paused)
+	end
+end)
+
+----------------------------------------------------------------- live loops
+local frames, last, fps = 0, os.clock(), 60
+conn(RunS.RenderStepped, function(dt)
+	frames += 1
+	local now = os.clock()
+	if now - last >= 1 then
+		fps = frames
+		frames, last = 0, now
+	end
+	for _, p in ipairs(Particles) do
+		p.y -= p.sp * dt
+		if p.y < -0.05 then
+			p.y = 1.05
+			p.x = math.random()
+		end
+		p.f.Position = UDim2.fromScale(p.x + math.sin(now + p.ph) * 0.01, p.y)
+	end
+end)
+local startT = os.clock()
+loop(1, function()
+	local ping = 0
+	pcall(function()
+		ping = math.floor(StatsSvc.Network.ServerStatsItem["Data Ping"]:GetValue())
+	end)
+	local up = os.clock() - startT
+	local h, m, s = math.floor(up / 3600), math.floor(up / 60) % 60, math.floor(up) % 60
+	PillText.Text = string.format("🟢 ADK HUB   FPS %d   PING %dms   %02d:%02d:%02d", fps, ping, h, m, s)
+	fpsTile.Text = tostring(fps)
+	pingTile.Text = tostring(ping)
+	upTile.Text = h > 0 and string.format("%dh%02d", h, m) or string.format("%02d:%02d", m, s)
+	activeTile.Text = tostring(activeCount())
+	RunState.Text = (H.paused and "⏸  " .. T("paused") or "●  " .. T("running"))
+	RunState.TextColor3 = H.paused and C.sub or C.good
+end)
+conn(LP.Idled, function()
+	if S.AntiAFK then
+		local vu = game:GetService("VirtualUser")
+		vu:CaptureController()
+		vu:ClickButton2(Vector2.new())
+	end
+end)
+
+pcall(function()
+	if S.ReloadTP and queue_on_teleport then
+		-- ضع هنا رابط السكربت لو تبي يعيد تشغيل نفسه بعد الانتقال
+	end
+end)
+
+showTab("Home")
+toast("ADK HUB loaded ✔", true)
+]==]
+local f,e=loadstring(table.concat(G.ADK_P))
+if f then f() else warn(e) end
+G.ADK_P=nil
